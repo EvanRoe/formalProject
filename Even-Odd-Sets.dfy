@@ -385,15 +385,23 @@ method difference(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
 method invertParitySet(s: seq<int>) returns (t:seq<int>)
 // TODO: Specify the behavior of this method so that your specification characterizes the allowed outputs,
 // and as many relevant properties of the result as you can.
+  requires isSet(s)   // s is a valid set
+  requires forall x :: x in s ==> x % 2 == 0 // ensures s is an even set
+  ensures isSet(t)    // remains a valid set
+  ensures |s| == |t|   // set remains same length
+  ensures forall i :: 0 <= i < |s| ==> t[i] == invertParity(s[i]) // every element is inverted parity of input at same index
+
 { // TODO: Implement the method
-
-
   t := [];     // declare a blank array
   var y: int := 0;
 
   for x := 0 to |s|
-    {
-      y := invertParity(s[x]);
-      t := t + [y];
-    }
+    // these invariants help dafny know how t grows
+    invariant 0 <= x <= |s|
+    invariant |t| == x
+    invariant forall i :: 0 <= i < x ==> t[i] == invertParity(s[i])
+  {
+    y := invertParity(s[x]);
+    t := t + [y];
+  }
 }
