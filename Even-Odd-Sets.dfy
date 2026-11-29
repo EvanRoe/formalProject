@@ -170,8 +170,6 @@ method checkEvenSet(s: seq<int>) returns (b: bool)
   requires isSet(s)
   ensures b <==> isEvenSet(s)
 { // TODO: complete this method
-  var myArray: seq<int> := [];     // declare a blank array
-
   // iterate throught the array and copy values to another array
   // compare arrays as you copy to find duplicates
   for x := 0 to |s|
@@ -199,8 +197,6 @@ method checkOddSet(s: seq<int>) returns (b: bool)
   requires isSet(s)
   ensures b <==> isOddSet(s)
 { // TODO: complete this method
-    var myArray: seq<int> := [];     // declare a blank array
-
   // iterate throught the array and copy values to another array
   // compare arrays as you copy to find duplicates
   for x := 0 to |s|
@@ -324,61 +320,86 @@ method difference(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
     }
 }
 
-// /* Multiplies each element of a set s by n, returning a new set t */
-// method setScale(s: seq<int>, n: int) returns (t: seq<int>)
-// // TODO: Specify the behavior of this method so that your specification characterizes the allowed outputs,
-// // and as many relevant properties of the result as you can.
-//   requires n != 0
-//   requires isSet(s)                                 // input must be a set
-//   requires forall x :: (x in s) ==> x != 0             // all original set elements are preserved in new set
-//   ensures isSet(t)                                  // output must be a set
-//   ensures forall x :: (x in s) ==> (x*n) in t             // all original set elements are preserved in new set
-//   ensures forall x :: x in t ==> (x/n in s)    // nothing else is present in new set b
-// { // TODO: Implement the method
-//   t := [];     // declare a blank array
-//   var y: int := 0;
+/* Multiplies each element of a set s by n, returning a new set t */
+method setScale(s: seq<int>, n: int) returns (t: seq<int>)
+// TODO: Specify the behavior of this method so that your specification characterizes the allowed outputs,
+// and as many relevant properties of the result as you can.
+  requires n != 0
+  requires isSet(s)                                 // input must be a set
+  requires forall x :: (x in s) ==> x != 0             // all original set elements are preserved in new set
+  ensures isSet(t)                                  // output must be a set
+  ensures forall v :: (v in s) ==> (v*n) in t             // if x is in s, x*n is in t
+  ensures forall y :: y in t ==> exists v :: v in s && y == v * n    // everything in t came from s
+{ // TODO: Implement the method
+  t := [];     // declare a blank array
+  var y: int := 0;
 
-//   for x := 0 to |s|
-//   invariant forall j:: 0 <= j < |s[..x]| ==> (s[j]*n) in t 
-//   invariant forall k:: 0 <= k < |t[..|t|]| ==> t[k]/n in s[..x]
-//   invariant isSet(t)
-//     {
-//       y := s[x] * n;
-//       t := t + [y];
-//     }
-// }
+  for i := 0 to |s|
+    invariant 0 <= i <= |s|
+    invariant isSet(t)
 
-// /* Computes the product set of two sets s1 and s2, returning a new set t = { n * m | n in s1, m in s2 }  */
-// method setProduct(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
-// // TODO: Specify the behavior of this method so that your specification characterizes the allowed outputs,
-// // and as many relevant properties of the result as you can.
-//   requires isSet(s1)                                 // input must be a set
-//   requires isSet(s2)                                 // input must be a set
-//   requires forall x :: (x in s1) ==> x != 0             // all original set elements are preserved in new set
-//   requires forall x :: (x in s2) ==> x != 0             // all original set elements are preserved in new set
-//   requires |s1| == |s2|
-//   ensures isSet(t)                                  // output must be a set
-//   ensures forall x :: x in s1 && forall y :: y in s2 ==> x*y in t
-// { // TODO: Implement the method
+    invariant forall j :: 0 <= j < i ==> (s[j]*n) in t                      // everything processed so far is in t
+    invariant forall k :: k in t ==> exists j :: 0 <= j < i && k == s[j]*n  // everything in t came from processed part of s
+    {
+      assert (s[i] * n) !in t;
+      y := s[i] * n;
+      t := t + [y];
+    }
+  // we explicitly prove the postcondition by linking the index 'j' to the value 's[j]'
+  forall k | k in t
+    ensures exists v :: v in s && k == v * n
+  {
+    var j :| 0 <= j < |s| && k == s[j] * n;
+    assert s[j] in s;
+  }
+}
 
-//   t := [];     // declare a blank array
-//   for x := 0 to |s1|
-//   invariant forall j:: 0 <= j < |s[..x]| ==> (s[j]*n) in t 
-//   invariant forall k:: 0 <= k < |t[..|t|]| ==> t[k]/n in s[..x]
-//   invariant isSet(t)
-//     {
-//       var y: int := s1[x];             // get the current value of the array iteration
-//       var j: int := 0;
+/* Computes the product set of two sets s1 and s2, returning a new set t = { n * m | n in s1, m in s2 }  */
+method setProduct(s1: seq<int>, s2: seq<int>) returns (t: seq<int>)
+// TODO: Specify the behavior of this method so that your specification characterizes the allowed outputs,
+// and as many relevant properties of the result as you can.
+  requires isSet(s1)                                 // input must be a set
+  requires isSet(s2)                                 // input must be a set
+  ensures isSet(t)                                  // output must be a set
+  ensures forall x, y :: x in s1 && y in s2 ==> x*y in t                        // If x is in s1 and y is in s2, x*y is in t
+  ensures forall z :: z in t ==> exists x, y :: x in s1 && y in s2 && z == x*y  // Everything in t came from some pair in s1 and s2
+{ // TODO: Implement the method
+  t := [];     // declare a blank array
+  var i := 0;
+  while i < |s1|
+    invariant 0 <= i <= |s1|
+    invariant isSet(t)
+    invariant forall z :: z in t <==> (exists h, k :: 0 <= h < i && 0 <= k < |s2| && z == s1[h]*s2[k]) // elements in t are exactly the products of the processed rows
+  {
+    var j := 0;  
+    while j < |s2|
+      invariant 0 <= j <= |s2|
+      invariant isSet(t)
+      // The elements in t are the previous rows PLUS the current row up to k
+      invariant forall z :: z in t <==> 
+        (exists h, k :: (0 <= h < i && 0 <= k < |s2| && z == s1[h]*s2[k]) 
+                     || (h == i && 0 <= k < j && z == s1[h]*s2[k]))
+
+    {  
+      var prod := s1[i] * s2[j];
       
-//       for k := 0 to |s2|
-//         {
-//           var w: int := s2[k];             // get the current value of the array iteration
-//           j := y*w;
-//           assert y/w == j;
-//           t := t + [j];
-//         }
-//     }
-// }
+      if prod !in t {
+        t := t + [prod];
+      }
+      j := j + 1;
+    }  
+    i := i + 1;
+  }
+  // Final proof block to translate the invariant into the postcondition
+  forall z | z in t
+    ensures exists x, y :: x in s1 && y in s2 && z == x*y
+  {
+    // This tells Dafny that any valid index yields an element in the sequence.
+    // It instantly bridges the gap between 'z == s1[i]*s2[j]' and 's1[i] in s1'.
+    assert forall i :: 0 <= i < |s1| ==> s1[i] in s1;
+    assert forall j :: 0 <= j < |s2| ==> s2[j] in s2;
+  }
+}
 
 /* Converts an even set to an odd set by inverting the parity of each element  
    Hint: Use the invertParity function */

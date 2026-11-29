@@ -40,14 +40,16 @@
 - Names of team members
 - Brief description of how you collaborated
 
-Team members: Aidan McNally, Enda Benson, Evan Roe
+Team members: Aidan McNally, Enda Benson, Evan Roe.
 
-Collaborated through github repo. Each attempted part 1 and 2. PArt 3 TBD
+Collaborated through github repository. Each member attempted and contributed towards part 1, part 2 was started by Enda and completed by Aidan. Part 3 was completed by Evan and the report was a team effort.
 
 \section{Use of AI Tools}
 
 - Which tools (if any)
 - How they contributed in this part of the project
+
+No AI was used towards part 1, only the given resources for learning Dafny. Part 2 and consequently part 3 used AI to learn more about how Dafny evaluated methods and how it verified them, to better understand the use of invariants and lemmas to help Dafny. 
 
 \section{Code Modifications}
 
@@ -57,6 +59,227 @@ Collaborated through github repo. Each attempted part 1 and 2. PArt 3 TBD
 - Rationale for the change (why it was needed / how it helped verification)
 - Note: You do not need to track changes to invariants, assertions, ghost code, or other non-computational proof scaffolding.
 
+no changed to checkSet.
+
+checkEvenSet:
+\begin{verbatim}
+  for x := 0 to |s|
+  {
+    var y: int := s[x];             
+    var o: int := (y-1)/2;
+    var e: int := (y)/2;
+
+    if y % 2 != 0{
+      assert s[x] == (2 * o) + 1;
+      return false;
+    }
+    assert s[x] == (2 * e);
+  }
+  return true;
+\end{verbatim}
+turned into this:
+\begin{verbatim}
+ var isS := checkSet(s);
+  if !isS {
+    return false;
+  }
+  for x := 0 to |s|
+  {
+    var y: int := s[x];             
+
+    if y % 2 != 0{
+      assert !isEven(y);
+      return false;
+    }
+    ModuloEven(y);
+  }
+  return true;
+\end{verbatim}
+Reasoning: The first change is to put a set guard, so that the set part of Even set is verified. In this case, some of the body could be rewritten more simply as it was written by a different member. The next change to help verify comes when y is not even, and a predicate is used to tell Dafny that there is a non-even value in the sequence. If all the values pass that clause, then ModuloEven() confirms that it is even, and since we know that it is a set from the first guard, the output must be true.
+
+
+
+checkOddSet:
+\begin{verbatim}
+  for x := 0 to |s|
+  {
+    var y: int := s[x];             
+    var o: int := (y-1)/2;
+    var e: int := (y)/2;
+
+    if y % 2 == 0{
+      assert s[x] == (2 * e);
+      return false;
+    }
+    assert s[x] == (2 * o) + 1;
+  }
+  return true;
+\end{verbatim}
+turned into this:
+\begin{verbatim}
+  var isS := checkSet(s);
+  if !isS {
+    return false;
+  }
+  for x := 0 to |s|
+  {
+    var y: int := s[x];             
+
+    if y % 2 == 0{
+      assert !isOdd(y);
+      return false;
+    }
+    ModuloOdd(y);
+  }
+  return true;
+\end{verbatim}
+Reasoning: This is the opposite case to checkEvenSet, and the reasoning is mirrored. 
+
+No changes to addToSet.
+No changes to union.
+No changes to intersection.
+
+
+difference:
+\begin{verbatim}
+  t := [];     
+  
+  for x := 0 to |s1|
+    {
+      var y: int := s1[x];
+      if !(y in s2) {
+        t := t + [y];
+      }
+    }
+\end{verbatim}
+turned into this:
+\begin{verbatim}
+ t := [];     
+  
+  for x := 0 to |s1|
+    {
+      var y: int := s1[x];
+      NotEvenANDOdd(y);
+      if !(y in s2) {
+        t := t + [y];
+      }
+    }
+\end{verbatim}
+Reasoning: The body stays the same apart from one NotEvenANDOdd() call. Once y is initialised, Dafny does not know that it can't be even and odd at the same time, so NotEvenANDOdd() lets Dafny prove the parity invariants by excluding the idea that y can be both even and odd at the same time, since Dafny only know that 2 isEven, not that 2 !isOdd at the same time. 
+
+setScale:
+\begin{verbatim}
+  t := [];
+  var y: int := 0;
+
+  for i := 0 to |s|
+    {
+      assert (s[i] * n) !in t;
+      y := s[i] * n;
+      t := t + [y];
+    }
+  forall k | k in t
+    ensures exists v :: v in s && k == v * n
+  {
+    var j :| 0 <= j < |s| && k == s[j] * n;
+    assert s[j] in s;
+  }
+\end{verbatim}
+Turned into this:
+\begin{verbatim}
+ t := [];
+
+  for i := 0 to |s|
+  {
+    var y := s[i] * n;
+
+    if isEvenSet(s) {
+      EvenTimes(s[i], n);
+    } else if isEven(n) {
+      EvenTimes(s[i], n);
+    }
+
+    if isOddSet(s) && isOdd(n) {
+      OddTimesOdd(s[i], n);
+    }
+
+    if scaled !in t {
+      t := t + [y];
+    }
+  } 
+\end{verbatim}
+Reasoning: After copying the code into the part 3 block, we soon realised that the forall and assert lines at the end did not help Dafny verify any of the new pre- and postconditions, so those could be quickly removed. Dafny highlighted the last two postconditions as the problems, and with some trial and error, the two if blocks in the middle finally helped prove those postconditions. The two blocks use the left hand side of the postconditions as guards, and then help to confirm that the new value y is the right parity before going into t.
+
+
+setProduct:
+\begin{verbatim}
+  t := [];
+  var i := 0;
+  while i < |s1|
+  {
+    var j := 0;
+    while j < |s2|
+    {  
+      var prod := s1[i] * s2[j];
+      
+      if prod !in t {
+        t := t + [prod];
+      }
+    }
+\end{verbatim}
+turned into this:
+\begin{verbatim}
+  t := [];
+  var i := 0;
+
+  while i < |s1|
+  {
+    var j := 0;
+    while j < |s2|
+    {
+      var prod := s1[i] * s2[j];
+      if prod !in t {
+        if isEvenSet(s1) || isEvenSet(s2) {
+          EvenTimes(s1[i], s2[j]);
+        }
+        if isOddSet(s1) && isOddSet(s2) {
+          OddTimesOdd(s1[i], s2[j]);
+        }
+        t := t + [prod];
+      }
+      j := j + 1;
+    }
+    i := i + 1;
+  }
+\end{verbatim}
+Reasoning: Here the purpose of the changes were to satisfy the last two postconditions, where for s1 being an even set then t had to be and if both input sets were odd sets then t would have to be too. Those if statements take the postconditions as guards, and if they're true then it confirms that the product is even for the first one, confirming that prod must be even, and odd for the second one, confirming that prod must be odd. This helps dafny verify the parity of the to be added value. 
+
+
+invertParitySet:
+\begin{verbatim}
+ t := [];
+var y: int := 0;
+
+for x := 0 to |s|
+  {
+    y := invertParity(s[x]);
+    t := t + [y];
+  } 
+\end{verbatim}
+Turned into this:
+\begin{verbatim}
+  t := [];
+   var y: int := 0;
+
+   for x := 0 to |s|
+    {
+      y := invertParity(s[x]);
+      InvertParityCorrect(s[x]);
+      t := t + [y];
+    }
+\end{verbatim}
+Reasoning: To prove the invariant that prove the parity postconditions, Dafny needs to know that calling invertParity turns an even number into an odd number, which allows it later prove odd set or even set, knowing that an even number into invertParity has to produce an odd number. 
+
 \section{Reflection}
 
 - Which methods were hardest and why
@@ -64,12 +287,7 @@ Collaborated through github repo. Each attempted part 1 and 2. PArt 3 TBD
 - Whether AI helped or slowed you down
 - Any other thoughts on the verification experience
 
-This report does not need to be long, but should be of reasonable quality.
-
-You should submit to blackboard two files before the deadline Dec. 01, 2026
-Even-Odd-Sets-part3.dfy 
-2/3 of Part 3 mark distributed on successful verification of each given pre-/post-condition
-Your report in PDF format
-1/3 of Part 3 mark
+For Part 3 the method that gave the most problems was the setProduct method. The nested loop and the 5 postconditions meant that Dafny needed to search through many loop iterations to verify the method. Many times we were faced with a verification timeout which meant we were not even informed about what part of the method could not be verified. The nested loop also meant that each loop needed its set of invariants, which did not come intuitively to duplicate the invariants over both loops.
+AI definitely helped in this case, because since it was a new programming language essentially, learning its intricacies quickly was made simple with the use of AI. If we were stumped on a method in part 2 or 3, we could turn to AI to learn how Dafny evaluated and verified different postconditions types. Otherwise I expect we would have needed to dig through Dafny documentation to get there.
 
 \end{document}
