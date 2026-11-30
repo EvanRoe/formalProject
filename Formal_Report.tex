@@ -37,8 +37,6 @@
 
 \section{Team Details}
 
-- Names of team members
-- Brief description of how you collaborated
 
 Team members: Aidan McNally, Enda Benson, Evan Roe.
 
@@ -46,22 +44,13 @@ Collaborated through github repository. Each member attempted and contributed to
 
 \section{Use of AI Tools}
 
-- Which tools (if any)
-- How they contributed in this part of the project
-
 No AI was used towards part 1, only the given resources for learning Dafny. Part 2 and consequently part 3 used AI to learn more about how Dafny evaluated methods and how it verified them, to better understand the use of invariants and lemmas to help Dafny. 
 
 \section{Code Modifications}
 
-- Original code snippet
-- Modified code
-- Whether the modification was suggested by an AI tool
-- Rationale for the change (why it was needed / how it helped verification)
-- Note: You do not need to track changes to invariants, assertions, ghost code, or other non-computational proof scaffolding.
+1. No change needed for checkSet.
 
-no changed to checkSet.
-
-checkEvenSet:
+2. checkEvenSet:
 \begin{verbatim}
   for x := 0 to |s|
   {
@@ -99,7 +88,7 @@ Reasoning: The first change is to put a set guard, so that the set part of Even 
 
 
 
-checkOddSet:
+3. checkOddSet:
 \begin{verbatim}
   for x := 0 to |s|
   {
@@ -135,12 +124,12 @@ turned into this:
 \end{verbatim}
 Reasoning: This is the opposite case to checkEvenSet, and the reasoning is mirrored. 
 
-No changes to addToSet.
-No changes to union.
-No changes to intersection.
+4. No changes to addToSet.
+5. No changes to union.
+6. No changes to intersection.
 
 
-difference:
+7. difference:
 \begin{verbatim}
   t := [];     
   
@@ -167,7 +156,7 @@ turned into this:
 \end{verbatim}
 Reasoning: The body stays the same apart from one NotEvenANDOdd() call. Once y is initialised, Dafny does not know that it can't be even and odd at the same time, so NotEvenANDOdd() lets Dafny prove the parity invariants by excluding the idea that y can be both even and odd at the same time, since Dafny only know that 2 isEven, not that 2 !isOdd at the same time. 
 
-setScale:
+8. setScale:
 \begin{verbatim}
   t := [];
   var y: int := 0;
@@ -211,7 +200,7 @@ Turned into this:
 Reasoning: After copying the code into the part 3 block, we soon realised that the forall and assert lines at the end did not help Dafny verify any of the new pre- and postconditions, so those could be quickly removed. Dafny highlighted the last two postconditions as the problems, and with some trial and error, the two if blocks in the middle finally helped prove those postconditions. The two blocks use the left hand side of the postconditions as guards, and then help to confirm that the new value y is the right parity before going into t.
 
 
-setProduct:
+9. setProduct:
 \begin{verbatim}
   t := [];
   var i := 0;
@@ -255,7 +244,7 @@ turned into this:
 Reasoning: Here the purpose of the changes were to satisfy the last two postconditions, where for s1 being an even set then t had to be and if both input sets were odd sets then t would have to be too. Those if statements take the postconditions as guards, and if they're true then it confirms that the product is even for the first one, confirming that prod must be even, and odd for the second one, confirming that prod must be odd. This helps dafny verify the parity of the to be added value. 
 
 
-invertParitySet:
+10. invertParitySet:
 \begin{verbatim}
  t := [];
 var y: int := 0;
@@ -286,6 +275,8 @@ Reasoning: To prove the invariant that prove the parity postconditions, Dafny ne
 - How proof attempts changed your understanding of specification and correctness
 - Whether AI helped or slowed you down
 - Any other thoughts on the verification experience
+
+For part 2 the hardest methods to implement would be setScale and setProduct. Both of these methods required final forall proof blocks within, explicitly proving post conditions so that Dafny could bridge indices to members of a sequence and then could understand and verify the methods. Also the Z3 solver struggled with nested existentials (like exists i :: exists j :: ... ), this was resolved by replacing the in checks with bounded indices (0 <= j < |s2|). AI was utilised to analyse and resolve these issues and sped up the verifying process.
 
 For Part 3 the method that gave the most problems was the setProduct method. The nested loop and the 5 postconditions meant that Dafny needed to search through many loop iterations to verify the method. Many times we were faced with a verification timeout which meant we were not even informed about what part of the method could not be verified. The nested loop also meant that each loop needed its set of invariants, which did not come intuitively to duplicate the invariants over both loops.
 AI definitely helped in this case, because since it was a new programming language essentially, learning its intricacies quickly was made simple with the use of AI. If we were stumped on a method in part 2 or 3, we could turn to AI to learn how Dafny evaluated and verified different postconditions types. Otherwise I expect we would have needed to dig through Dafny documentation to get there.
